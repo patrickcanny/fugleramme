@@ -1,6 +1,6 @@
 #!/bin/sh
 # Switch the local Fugleramme frame (Docker container "fugleramme") between
-# BirdWeather stations, then refresh the desktop wallpaper.
+# BirdWeather stations.
 #
 #   birds                  list the stations, the one showing now marked with *
 #   birds <name>           show that station (or mix) from the list
@@ -8,8 +8,6 @@
 set -eu
 
 CONTAINER=fugleramme
-FRAME=http://localhost:8765
-WALLPAPER=local.fugleramme.wallpaper
 
 # name  station IDs  where
 STATIONS='
@@ -85,19 +83,5 @@ if [ -z "$ids" ]; then
   esac
 fi
 
-before=$(curl -fsSI "$FRAME/collage.png" 2>/dev/null | tr -d '\r' | awk 'tolower($1) == "etag:" { print $2 }')
 saved=$(settings "$ids") || exit 1
-echo "Now showing $1 ($saved)."
-
-# The frame fetches the new station's birds on its next poll; wait for a new page.
-deadline=$(( $(date +%s) + 60 ))
-until [ "$(date +%s)" -ge "$deadline" ]; do
-  etag=$(curl -fsSI "$FRAME/collage.png" | tr -d '\r' | awk 'tolower($1) == "etag:" { print $2 }')
-  [ -n "$etag" ] && [ "$etag" != "$before" ] && break
-  sleep 2
-done
-if launchctl kickstart -k "gui/$(id -u)/$WALLPAPER" 2>/dev/null; then
-  echo "The wallpaper updates in a few seconds."
-else
-  echo "Wallpaper job not running; open $FRAME to see the page."
-fi
+echo "Now showing $1 ($saved). The menu bar app redraws the wallpaper once the new birds are in."

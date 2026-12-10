@@ -1,8 +1,9 @@
 #!/bin/sh
-# A menu bar switcher for the frame's BirdWeather station, on macOS. Links the
-# `birds` command into ~/.local/bin, builds Birds.app into ~/Applications, and
-# starts it now and at every login. The menu lists and switches through `birds`,
-# so its station list is the one at the top of ./birds.
+# The frame on a Mac's desktop: Birds.app keeps the collage as every display's
+# picture, in each display's shape, and switches the BirdWeather station from the
+# menu bar. Links the `birds` command into ~/.local/bin, builds Birds.app into
+# ~/Applications, and starts it now and at every login. The menu lists and
+# switches through `birds`, so its station list is the one at the top of ./birds.
 #
 #   sh install.sh            build, install and start
 #   sh install.sh --remove   stop it and remove the app, its login job and the link
@@ -23,9 +24,12 @@ if [ "${1:-}" = "--remove" ]; then
   exit 0
 fi
 
+# The app sets the desktop picture now; the older wallpaper job would fight it.
+sh "$HERE/../wallpaper-macos.sh" --remove >/dev/null
+
 mkdir -p "$(dirname "$LINK")" "$APP/Contents/MacOS" "$(dirname "$PLIST")"
 ln -sf "$HERE/birds" "$LINK"
-swiftc -swift-version 5 -O -o "$APP/Contents/MacOS/Birds" "$HERE/Birds.swift" "$HERE/main.swift"
+swiftc -swift-version 5 -O -o "$APP/Contents/MacOS/Birds" "$HERE/Birds.swift" "$HERE/Wallpaper.swift" "$HERE/main.swift"
 cp -f "$HERE/Info.plist" "$APP/Contents/Info.plist"
 
 cat > "$PLIST" <<PLIST

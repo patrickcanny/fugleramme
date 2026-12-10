@@ -4,7 +4,7 @@
 import AppKit
 
 let birds = NSString(string: "~/.local/bin/birds").expandingTildeInPath
-let adminPage = URL(string: "http://localhost:8765/admin")!
+let adminPage = URL(string: "\(frame)/admin")!
 
 struct Station {
     let name: String  // what `birds <name>` takes
@@ -89,6 +89,7 @@ func birdIcon() -> NSImage {
 final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu = NSMenu()
+    let wallpaper = Wallpaper()
     var switching = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -96,6 +97,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         statusItem.menu = menu
         refresh()
+        wallpaper.start()
     }
 
     // Re-read on every open, so a switch made with `birds` in a terminal shows too.

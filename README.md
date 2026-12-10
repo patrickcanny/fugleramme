@@ -1,6 +1,15 @@
 # fugleramme
 Bird frame for Raspberry Pi or your homelab - real-time bird detection by audio, fully local AI, rendered as real, hand-cut 1800s bird illustrations. On an e-ink panel, a TV, or any screen.
 
+> [!NOTE]
+> **This fork** puts the collage on a Mac's desktop: every display gets a page in its own shape (ultrawide included), and a bird in the menu bar switches between public [BirdWeather](https://app.birdweather.com) stations. With [Docker Desktop](https://www.docker.com/products/docker-desktop/) and Apple's command line tools (`xcode-select --install`), one command sets it all up, and running it again updates it:
+>
+> ```bash
+> curl -fsSL https://raw.githubusercontent.com/patrickcanny/fugleramme/main/setup-mac.sh | sh
+> ```
+>
+> `sh ~/fugleramme/setup-mac.sh --remove` takes it off again. Everything below is the original project's.
+
 <p align="center">
   <img src="docs/assets/hero.jpg" width="520"
        alt="The frame standing on a windowsill showing a collage of birds heard in the garden, a window feeder on the glass behind it">
