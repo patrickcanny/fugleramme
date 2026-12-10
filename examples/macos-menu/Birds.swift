@@ -7,8 +7,8 @@ let birds = NSString(string: "~/.local/bin/birds").expandingTildeInPath
 let adminPage = URL(string: "\(frame)/admin")!
 
 struct Station {
-    let name: String  // what `birds <name>` takes
-    let label: String
+    let name: String
+    let ids: String  // what `birds` switches to
     let current: Bool
 }
 
@@ -35,7 +35,7 @@ func runBirds(_ arguments: [String]) -> (ok: Bool, output: String, error: String
     return (process.terminationStatus == 0, String(decoding: out, as: UTF8.self), String(decoding: err, as: UTF8.self))
 }
 
-/// `birds` lists one station a line: a `*` on the one showing, its name, then where it is.
+/// `birds` lists one entry a line: a `*` on the one showing, its name, then its IDs in brackets.
 /// A station set by ID outside the list comes as "* showing station(s) <ids>, not in the list".
 func parse(_ listing: String) -> (stations: [Station], other: String?) {
     var stations: [Station] = []
@@ -47,9 +47,9 @@ func parse(_ listing: String) -> (stations: [Station], other: String?) {
             other = rest
             continue
         }
-        let parts = rest.split(separator: " ", maxSplits: 1)
-        guard parts.count == 2 else { continue }
-        stations.append(Station(name: String(parts[0]), label: parts[1].trimmingCharacters(in: .whitespaces), current: current))
+        guard rest.hasSuffix("]"), let open = rest.range(of: " [", options: .backwards) else { continue }
+        let ids = String(rest[open.upperBound..<rest.index(before: rest.endIndex)])
+        stations.append(Station(name: String(rest[..<open.lowerBound]), ids: ids, current: current))
     }
     return (stations, other)
 }
@@ -121,9 +121,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 menu.addItem(disabled: other.capitalizedFirst)
             }
             for station in listing.stations {
-                let item = NSMenuItem(title: station.label, action: #selector(pick(_:)), keyEquivalent: "")
+                let item = NSMenuItem(title: station.name, action: #selector(pick(_:)), keyEquivalent: "")
                 item.target = self
-                item.representedObject = station.name
+                item.representedObject = station.ids
                 item.state = station.current ? .on : .off
                 menu.addItem(item)
             }
@@ -137,11 +137,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc func pick(_ sender: NSMenuItem) {
-        guard let name = sender.representedObject as? String else { return }
+        guard let ids = sender.representedObject as? String else { return }
         switching = true
         statusItem.button?.appearsDisabled = true
         DispatchQueue.global().async {
-            let result = runBirds([name])
+            let result = runBirds([ids])
             DispatchQueue.main.async {
                 self.switching = false
                 self.statusItem.button?.appearsDisabled = false

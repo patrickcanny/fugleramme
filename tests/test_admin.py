@@ -1049,3 +1049,20 @@ def test_the_wifi_setup_is_offered_only_on_the_pis_own_service(tmp_path, monkeyp
     offered = field(Settings(hotspot_password="birdsbirds"), ready)
     assert 'name="hotspot_password" value="birdsbirds"' in offered
     assert "Join Fugleramme-A215 to use it" in offered
+
+
+def test_the_menu_rows_are_saved_as_a_line_each():
+    """An empty row is dropped, and removing every row saves an empty menu."""
+    form = {"menu_name": ["Tahoe", "", "Seattle"], "menu_ids": ["17518, 25132", "", "25750"]}
+    saved = merged(Settings(), **admin.form_changes(form))
+    assert saved.menu_stations == "Tahoe: 17518, 25132\nSeattle: 25750"
+    emptied = merged(Settings(), **admin.form_changes({"menu_name": [""], "menu_ids": [""]}))
+    assert emptied.menu_stations == ""
+
+
+def test_the_menu_card_has_a_row_per_entry_and_one_to_type_into_when_empty(tmp_path, source):
+    form = _form(_page(tmp_path, source(), menu_stations="Tahoe: 17518, 25132"), "card block menu")
+    assert '<input type="text" name="menu_name" value="Tahoe"' in form
+    assert '<input type="text" name="menu_ids" value="17518, 25132"' in form
+    empty = _form(_page(tmp_path, source(), menu_stations=""), "card block menu")
+    assert '<input type="text" name="menu_name" value=""' in empty

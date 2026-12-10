@@ -78,6 +78,37 @@ stations.addEventListener("click", (e) => {
 });
 sync();
 
+// The menu bar's stations, a row each: a name and its IDs. The last row's ×
+// empties it rather than leaving nothing to type into.
+const menu = document.querySelector("form.menu");
+const menuRows = () => [...menu.querySelectorAll(".menu-row")];
+const menuEdited = () => menu.dispatchEvent(new Event("input", {bubbles: true}));  // for the dirty check
+const blank = (row) => [...row.querySelectorAll("input")].every((input) => !input.value.trim());
+// Fills the first empty row, or a new one after the last.
+const toMenu = (name, ids) => {
+  let row = menuRows().find(blank);
+  if (!row) {
+    row = menuRows()[0].cloneNode(true);
+    menu.querySelector("button.add").before(row);
+  }
+  row.querySelector("[name=menu_name]").value = name;
+  row.querySelector("[name=menu_ids]").value = ids;
+  menuEdited();
+  return row;
+};
+// A row of this one station alone.
+const inMenu = (id) => menuRows().some((row) => row.querySelector("[name=menu_ids]").value.replace(/\s/g, "") === id);
+menu.addEventListener("click", (e) => {
+  if (e.target.matches("button.remove")) {
+    const row = e.target.closest(".menu-row");
+    if (menuRows().length > 1) row.remove();
+    else for (const input of row.querySelectorAll("input")) input.value = "";
+    menuEdited();
+  } else if (e.target.matches("button.add")) {
+    toMenu("", "").querySelector("input").focus();
+  }
+});
+
 // Find stations near a place, in a dialog: Photon suggests places as one
 // types, fuzzily, and picking one lists the stations nearest it, each with an Add.
 const near = stations.querySelector("dialog.near");
@@ -108,11 +139,15 @@ const list = () => {
         else append(station.id);
         edited();
       }});
+    const toBar = inMenu(station.id)
+      ? cell("em", {textContent: "in menu"})
+      : cell("button", {type: "button", textContent: "Add to menu", onclick: () => toMenu(station.name, station.id)});
     li.append(
       cell("div", {className: "name", textContent: station.name, title: station.name}),
       cell("div", {textContent: "#" + station.id}),
       cell("div", {textContent: (station.km < 1 ? "<1" : Math.round(station.km)) + " km"}),
       action,
+      toBar,
     );
     return li;
   });
@@ -123,6 +158,7 @@ const list = () => {
   found.replaceChildren(...lines);
 };
 stations.addEventListener("input", list);  // a row typed, added or removed
+menu.addEventListener("input", list);
 const pick = async (place) => {
   places.replaceChildren();
   field.value = place.label;

@@ -16,6 +16,7 @@ import math
 import os
 import re
 import threading
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, fields
 from datetime import date, datetime, time
 from pathlib import Path
@@ -40,11 +41,22 @@ from .source import (
     BIRDWEATHER,
     DETECTOR_KINDS,
     station_fault,
+    station_id,
     station_pages,
     with_scheme,
 )
 
 log = logging.getLogger(__name__)
+
+# What a new frame's macOS menu bar app offers (examples/macos-menu): a few
+# stations far apart whose birds nearly all have artwork.
+DEFAULT_MENU_STATIONS = (
+    "Evergreen, Colorado: 15036\n"
+    "Green Lake, Seattle: 25750\n"
+    "Forest of Dean, England: 10995\n"
+    "Gembrook, Australia: 848\n"
+    "Jeju Island, South Korea: 242"
+)
 
 # How the frame hangs, counter-clockwise. 0/180 render landscape, 90/270 portrait.
 ROTATIONS = (0, 90, 180, 270)
@@ -177,6 +189,9 @@ class Settings:
     # address above is one only the frame can use. "" links `detector_url`.
     detector_public_url: str = ""
     detector_station: str = ""
+    # The stations the macOS menu bar app switches `detector_station` between, a
+    # line each: `Name: ID, ID` (see `menu_entries`). "" is a menu with none.
+    menu_stations: str = DEFAULT_MENU_STATIONS
     # Only needed for a BirdNET-Go that authenticates. The username is not in the
     # admin: BirdNET-Go asks for a password and matches the name against a fixed
     # client id, so it is here only for an install that changed that id.
@@ -339,6 +354,38 @@ def _station(value, default: str) -> str:
     return ", ".join(pages) if readable else default
 
 
+def station_ids(pages: list[str]) -> str:
+    """The stations' IDs, separated by commas."""
+    return ", ".join(station_id(page) for page in pages)
+
+
+def menu_entries(text: str) -> list[tuple[str, str]]:
+    """`Settings.menu_stations` as (name, IDs) pairs, the IDs separated by commas.
+    A line is `Name: ID, ID`, split at its last colon, so a name may hold one. One
+    naming nothing the frame can read as one is skipped, and one with no name is
+    named by its IDs."""
+    entries = []
+    for line in text.splitlines():
+        name, _, typed = line.rpartition(":")
+        pages = station_pages(typed)
+        if not pages or station_fault(pages):
+            continue
+        ids = station_ids(pages)
+        entries.append((name.strip() or ids, ids))
+    return entries
+
+
+def menu_text(entries: Iterable[tuple[str, str]]) -> str:
+    """(name, IDs) pairs as `Settings.menu_stations` keeps them."""
+    return "\n".join(f"{name}: {ids}" for name, ids in entries)
+
+
+def _menu(value, default: str) -> str:
+    if not isinstance(value, str):
+        return default
+    return menu_text(menu_entries(value))
+
+
 def _perch_regions(value, default: str) -> str:
     """Known regions separated by commas, in PERCH_REGIONS order, or "" for every perch."""
     if not isinstance(value, str):
@@ -426,6 +473,7 @@ def _coerce(raw: dict, base: Settings | None = None) -> Settings:
         detector_url=_url(raw.get("detector_url"), d.detector_url),
         detector_public_url=_url(raw.get("detector_public_url"), d.detector_public_url),
         detector_station=_station(raw.get("detector_station"), d.detector_station),
+        menu_stations=_menu(raw.get("menu_stations"), d.menu_stations),
         detector_username=_text(raw.get("detector_username"), d.detector_username),
         detector_password=_text(raw.get("detector_password"), d.detector_password),
         require_sign_in=_as_bool(raw.get("require_sign_in"), d.require_sign_in),

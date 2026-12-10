@@ -33,6 +33,7 @@ from fugleramme.settings import (
     SettingsStore,
     from_env,
     lookback_order,
+    menu_entries,
 )
 from fugleramme.source import BIRDNET_GO, BIRDWEATHER
 
@@ -632,3 +633,28 @@ def test_perch_regions_keep_the_known_ones_in_list_order(tmp_path):
     saved = store.update(perch_regions="oceania, atlantis,europe, oceania")
     assert saved.perch_regions == "europe, oceania"
     assert store.update(perch_regions=", ").perch_regions == ""
+
+
+def test_the_menu_bar_starts_with_a_few_well_drawn_stations():
+    entries = menu_entries(Settings().menu_stations)
+    assert len(entries) == 5
+    assert entries[0] == ("Evergreen, Colorado", "15036")
+
+
+def test_menu_stations_keep_a_line_per_entry(tmp_path):
+    """A line with no station the frame can read is dropped, one with no name is named
+    by its IDs, and a name may hold a colon."""
+    store = SettingsStore(tmp_path / "settings.json")
+    typed = (
+        " Tahoe : 17518 ,25132 \n\nNest box: not a station\nNothing yet: \n"
+        "Evergreen: Colorado: 15036\n: 242\nToo many: 1, 2, 3, 4, 5, 6"
+    )
+    assert store.update(menu_stations=typed).menu_stations == (
+        "Tahoe: 17518, 25132\nEvergreen: Colorado: 15036\n242: 242"
+    )
+
+
+def test_an_emptied_menu_stays_empty(tmp_path):
+    store = SettingsStore(tmp_path / "settings.json")
+    assert store.update(menu_stations="").menu_stations == ""
+    assert SettingsStore(tmp_path / "settings.json").get().menu_stations == ""

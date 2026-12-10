@@ -1,87 +1,47 @@
 #!/bin/sh
 # Switch the local Fugleramme frame (Docker container "fugleramme") between
-# BirdWeather stations.
+# BirdWeather stations: the ones its admin page lists under Menu bar stations,
+# or any by ID.
 #
-#   birds                  list the stations, the one showing now marked with *
-#   birds <name>           show that station (or mix) from the list
+#   birds                  list the menu's stations, the one showing now marked with *
+#   birds <name>           show the first whose name holds <name>, in any case
 #   birds <id>[,<id>...]   any BirdWeather station IDs, up to five
-set -eu
-
-CONTAINER=fugleramme
-
-# name  station IDs  where
-STATIONS='
-evergreen       15036                    Evergreen, Colorado
-boulder         20056                    Orion, near Boulder, Colorado
-westminster     14913                    Westminster, Colorado
-parker          12914                    Base Camp, Parker, Colorado
-glenwood        19102                    WildeWest, near Glenwood Springs, Colorado
-durango         15326                    Near Durango, Colorado
-southfork       25122                    Laguna, near South Fork, Colorado
-colorado-mtns   15036,19102,15326,25122  Colorado mountains mix
-star-valley     10568                    Star Valley, Wyoming
-tetons          28679                    Driggs, Idaho, west of the Tetons
-tahoe           17518                    South Lake Tahoe
-incline         25132                    Near Incline Village, Lake Tahoe
-tahoe-boats     29145                    Tahoe Wooden Boat Co, South Lake Tahoe
-portland        22564                    Roseway, Portland
-seattle         25750                    Green Lake, Seattle
-madras          30758                    Madras, central Oregon high desert
-redmond         8933                     Trilogy, near Redmond, Washington
-sitka           30358                    Sitka, Alaska
-forest-of-dean  10995                    Forest of Dean, England
-norway          27868                    ChirpBox, Vestfold, Norway
-bergen          31086                    Bergen, Norway (Fugleramme author)
-dandenongs      848                      Gembrook, Dandenong Ranges, Australia
-brisbane        5926                     Brisbane, Australia
-auckland        20065                    Auckland, New Zealand
-jeju            242                      Jeju Island, South Korea
-johannesburg    32666                    Parktown, Johannesburg, South Africa
-'
 
 # The frame's own settings code, run inside its container: `birds` reads and
 # saves exactly what the admin page does, and the frame re-reads the file.
-settings() {
-  docker exec -i "$CONTAINER" python - "$@" <<'PY'
-import re
+exec docker exec -i fugleramme python - "$@" <<'PY'
 import sys
 from pathlib import Path
-from fugleramme.settings import SettingsStore, from_env
+
+from fugleramme.settings import SettingsStore, from_env, menu_entries, station_ids
 from fugleramme.source import station_fault, station_pages
 
 store = SettingsStore(Path("/data/settings.json"), from_env())
-if len(sys.argv) > 1:
-    # Checked first, as the admin form does: a value the settings reject is saved
-    # as the default, no station at all, not as the station showing now.
-    fault = station_fault(station_pages(sys.argv[1]))
-    if fault:
-        sys.exit(fault)
-    settings = store.update(detector_station=sys.argv[1])
+settings = store.get()
+menu = menu_entries(settings.menu_stations)
+now = station_ids(station_pages(settings.detector_station))
+
+if len(sys.argv) == 1:
+    for name, listed in menu:
+        print(f"{'*' if listed == now else ' '} {name} [{listed}]")
+    if all(listed != now for _, listed in menu):
+        print(f"* showing station(s) {now or 'none'}, not in the list")
+    sys.exit()
+
+wanted = sys.argv[1]
+if wanted.replace(",", "").replace(" ", "").isdigit():
+    name, typed = wanted, wanted
 else:
-    settings = store.get()
-print(",".join(re.findall(r"/stations/(\d+)", settings.detector_station)))
+    found = [entry for entry in menu if wanted.lower() in entry[0].lower()]
+    if not found:
+        sys.exit(f"No station called '{wanted}'. Run 'birds' for the list.")
+    name, typed = found[0]
+# Checked first, as the admin form does: a value the settings reject is saved
+# as the default, no station at all, not as the station showing now.
+pages = station_pages(typed)
+fault = station_fault(pages)
+if fault:
+    sys.exit(fault)
+store.update(detector_station=typed)
+print(f"Now showing {name} ({station_ids(pages)}). The menu bar app redraws the wallpaper once the new birds are in.")
 PY
-}
-
-if [ $# -eq 0 ]; then
-  now=$(settings)
-  echo "$STATIONS" | while read -r name ids where; do
-    [ -n "$name" ] || continue
-    [ "$ids" = "$now" ] && mark='*' || mark=' '
-    printf '%s %-15s %s\n' "$mark" "$name" "$where"
-  done
-  echo "$STATIONS" | awk -v now="$now" 'NF && $2 == now { found = 1 } END { exit !found }' \
-    || echo "* showing station(s) $now, not in the list"
-  exit 0
-fi
-
-ids=$(echo "$STATIONS" | awk -v name="$1" '$1 == name { print $2 }')
-if [ -z "$ids" ]; then
-  case "$1" in
-    *[!0-9,]* | "") echo "No station called '$1'. Run 'birds' for the list." >&2; exit 2 ;;
-    *) ids=$1 ;;
-  esac
-fi
-
-saved=$(settings "$ids") || exit 1
-echo "Now showing $1 ($saved). The menu bar app redraws the wallpaper once the new birds are in."

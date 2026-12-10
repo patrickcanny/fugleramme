@@ -30,9 +30,18 @@ curl -fsSL https://raw.githubusercontent.com/patrickcanny/fugleramme/main/setup-
 
 - **From the menu bar**: click the bird and pick a station. The desktop follows a few seconds later, once the new birds are in.
 - **Near you**: open [localhost:8765/admin](http://localhost:8765/admin), go to the **Detector** tab, press **Find stations…**, type a place and **Add** the nearest ones. Up to five stations show on one page together. Remove the ones you don't want and press **Save**.
-- **Any station by ID**: in Terminal, `birds 31086`, or `birds 31086,25750` for two on one page. `birds` on its own lists the menu's stations. The ID is the number at the end of a station's page, `app.birdweather.com/stations/<ID>`. If Terminal says `birds` is not found, add `~/.local/bin` to your `PATH`.
+- **Any station by ID**: in Terminal, `birds 31086`, or `birds 31086,25750` for two on one page. `birds tahoe` shows the first menu entry with "tahoe" in its name, and `birds` on its own lists the menu. The ID is the number at the end of a station's page, `app.birdweather.com/stations/<ID>`. If Terminal says `birds` is not found, add `~/.local/bin` to your `PATH`.
 
 The station you pick last is kept, through restarts and updates.
+
+## Choose the menu's stations
+
+The menu starts with five stations around the world. To change them, open the **Detector** tab on [the admin page](http://localhost:8765/admin) and scroll to **Menu bar stations**:
+
+- Each row is a name and the station IDs it shows, up to five for one page of several stations.
+- **+ Add to menu** adds a row; × removes one.
+- In **Find stations…**, **Add to menu** beside a station adds it with its name, ready to rename.
+- Press **Save**. The menu shows the new list the next time you open it.
 
 ## Update or remove
 
@@ -51,7 +60,6 @@ Your settings stay in Docker until you also run `docker volume rm fugleramme`. T
 - The admin page at [localhost:8765/admin](http://localhost:8765/admin) has every setting: names and their language, how many birds, how far back to look, the typeface. The desktop picture follows what you save there.
 - Leave **Require sign-in for the admin page** off. The menu bar app asks the admin page for the picture in each display's shape, so a password stops the desktop picture from updating.
 - The newest five pictures stay in `~/Pictures/Fugleramme`. To use them as a screen saver, choose **Photos** in System Settings > Screen Saver and pick that folder under **Options**.
-- The menu's station list is the one at the top of `~/fugleramme/examples/macos-menu/birds`. Editing it there can stop the next update, which refuses to mix in local changes, so for a station of your own use the admin page or `birds <ID>`.
 
 ## When something is off
 
@@ -65,8 +73,8 @@ Your settings stay in Docker until you also run `docker volume rm fugleramme`. T
 | File | What it does |
 | --- | --- |
 | `install.sh` | Builds the menu bar app into `~/Applications/Birds.app`, starts it at login, and links `birds` into `~/.local/bin`. `setup-mac.sh` runs it. |
-| `birds` | Lists the stations and switches the frame between them. |
-| `Birds.swift` | The menu: lists and switches stations through `birds`. |
+| `birds` | Lists the menu's stations, kept with the frame's settings, and switches the frame between them. |
+| `Birds.swift` | The menu: lists and switches stations through `birds`. Its list is edited on the admin page. |
 | `Wallpaper.swift` | Sets each display's desktop picture in that display's shape, and redraws it when the birds or the displays change. |
 | `main.swift`, `Info.plist` | Start the app without a Dock icon. |
 | `check.swift` | A quick check of the station list and the shape picked for common displays. How to run it is at its top. |

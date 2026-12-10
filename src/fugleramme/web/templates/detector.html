@@ -57,4 +57,16 @@
     <button type="button" id="test">Test connection</button>
     <span id="test-result"></span>
   </form>
+  {# The macOS menu bar app (examples/macos-menu) offers these, each switching the
+     stations above to its own. A row is a name and up to MOST_STATIONS IDs. #}
+  <form class="card block menu" method="post" action="admin">
+    <h2>Menu bar stations</h2>
+    <p class="note">What the bird in a Mac's menu bar offers. Each is a name and up to {{ MOST_STATIONS }} station IDs, shown together on one page. Find stations… above adds them too.</p>
+    <div class="field menu-rows">
+      {% for name, ids in menu_rows %}
+      <div class="station menu-row"><input type="text" name="menu_name" value="{{ name }}" placeholder="Name" aria-label="Name"><input type="text" name="menu_ids" value="{{ ids }}" placeholder="IDs, e.g. 15036" aria-label="Station IDs" inputmode="numeric" pattern="\s*\d+\s*(,\s*\d+\s*){0,{{ MOST_STATIONS - 1 }}}" title="Up to {{ MOST_STATIONS }} station IDs, separated by commas"><button type="button" class="remove" aria-label="Remove from the menu">×</button></div>
+      {% endfor %}
+      <button type="button" class="add">+ Add to menu</button>
+    </div>
+  </form>
 </section>

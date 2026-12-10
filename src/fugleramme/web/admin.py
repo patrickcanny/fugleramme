@@ -66,6 +66,8 @@ from ..settings import (
     TODAY,
     Settings,
     lookback_order,
+    menu_entries,
+    menu_text,
     merged,
 )
 from ..source import (
@@ -180,6 +182,12 @@ def form_changes(form: dict[str, list[str]]) -> dict:
     changes: dict[str, str | bool | int] = {k: v[0] for k, v in form.items() if k != CHECKBOXES}
     if "detector_station" in form:  # a row per station
         changes["detector_station"] = ", ".join(form["detector_station"])
+    if "menu_name" in form:  # a row per menu entry, a name and its IDs
+        changes["menu_stations"] = menu_text(
+            zip(form["menu_name"], form.get("menu_ids", []), strict=False)
+        )
+        changes.pop("menu_name")
+        changes.pop("menu_ids", None)
     if "perch_regions_offered" in form:  # a box per region the style has a perch for
         ticked = form.get("perch_regions", [])
         offered = form["perch_regions_offered"][0].split(", ")
@@ -754,6 +762,7 @@ def detector_tab(
         refusal=refusal(refused, stations)[1] if refused in DETECTOR_KINDS else "",
         kinds=list(KINDS.items()),
         station_rows=[_typed(page) for page in station_pages(settings.detector_station)] or [""],
+        menu_rows=menu_entries(settings.menu_stations) or [("", "")],
         polls=_polls(settings),
     )
 

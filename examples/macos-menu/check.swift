@@ -12,14 +12,15 @@ enum Check {
         let result = runBirds([])
         guard result.ok else { fatalError("birds failed: \(result.error)") }
         let listing = parse(result.output)
-        precondition(listing.stations.count >= 20, "expected the station list, got \(listing.stations.count)")
+        precondition(!listing.stations.isEmpty || listing.other != nil, "expected the menu's stations")
         let current = listing.stations.filter { $0.current }.count + (listing.other == nil ? 0 : 1)
         precondition(current == 1, "expected one current station, got \(current)")
 
-        let parsed = parse("  boulder         Orion, near Boulder, Colorado\n* showing station(s) 1,2, not in the list\n")
-        precondition(parsed.stations.map { $0.name } == ["boulder"])
-        precondition(parsed.stations[0].label == "Orion, near Boulder, Colorado" && !parsed.stations[0].current)
-        precondition(parsed.other == "showing station(s) 1,2, not in the list")
+        let parsed = parse("  Orion [near] Boulder [20056]\n* Mix [15036, 19102]\n* showing station(s) 1, 2, not in the list\n")
+        precondition(parsed.stations.map { $0.name } == ["Orion [near] Boulder", "Mix"])
+        precondition(parsed.stations.map { $0.ids } == ["20056", "15036, 19102"])
+        precondition(parsed.stations.map { $0.current } == [false, true])
+        precondition(parsed.other == "showing station(s) 1, 2, not in the list")
 
         // Display pixels -> the frame's page shape: ultrawides, a 14" MacBook, common monitors.
         let displays: [(Double, Double, String, String)] = [
@@ -31,7 +32,7 @@ enum Check {
             precondition(shape == PageShape(aspect: aspect, resolution: resolution), "\(width)x\(height) gave \(shape)")
         }
 
-        for station in listing.stations { print(station.current ? "✓" : " ", station.name, "-", station.label) }
+        for station in listing.stations { print(station.current ? "✓" : " ", station.name, "-", station.ids) }
         print("ok")
     }
 }
