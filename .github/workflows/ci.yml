@@ -39,4 +39,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # install.sh is curl'able and neither script is reachable from pytest.
-      - run: shellcheck install.sh run.sh examples/wallpaper-macos.sh examples/inky/install.sh .claude/skills/pi-test/scripts/pi.sh
+      - run: shellcheck install.sh run.sh examples/wallpaper-macos.sh examples/macos-menu/install.sh examples/macos-menu/birds examples/inky/install.sh .claude/skills/pi-test/scripts/pi.sh
