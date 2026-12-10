@@ -8,7 +8,7 @@ Bird frame for Raspberry Pi or your homelab - real-time bird detection by audio,
 > curl -fsSL https://raw.githubusercontent.com/patrickcanny/fugleramme/main/setup-mac.sh | sh
 > ```
 >
-> `sh ~/fugleramme/setup-mac.sh --remove` takes it off again. Everything below is the original project's.
+> `sh ~/fugleramme/setup-mac.sh --remove` takes it off again. Picking a station near you, updating and what to do when something is off: [Fugleramme on a Mac](examples/macos-menu/README.md). Everything below is the original project's.
 
 <p align="center">
   <img src="docs/assets/hero.jpg" width="520"
