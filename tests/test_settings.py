@@ -285,6 +285,8 @@ def test_unlocked_the_kiosk_packs_its_own_shape_and_ignores_the_rotation():
     assert wide.web_size((800, 480)) == (1152, 720)
     photo = replace(tv, web_resolution="1080p", web_aspect="3:2")
     assert photo.web_size((800, 480)) == (1620, 1080)
+    ultrawide = replace(tv, web_resolution="1440p", web_aspect="12:5")
+    assert ultrawide.web_size((800, 480)) == (3456, 1440)
 
 
 def test_with_no_panel_the_lock_has_nothing_to_follow():
