@@ -5,6 +5,8 @@
 // The frame's /state token changes whenever its page would (new birds, another
 // station), which is when every display is drawn again; a display plugged in
 // takes the newest page of its shape, drawn once if there is none yet.
+// macOS keeps a picture per Space and sets only the one in front, so a switch
+// to another Space puts the current page there too.
 
 import AppKit
 
@@ -64,6 +66,9 @@ final class Wallpaper {
         try? FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
         NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in self?.update(redraw: false) }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in self?.update(redraw: false) }
         Timer.scheduledTimer(withTimeInterval: pollSeconds, repeats: true) { [weak self] _ in self?.poll() }
         poll()
